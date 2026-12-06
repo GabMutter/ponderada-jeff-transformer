@@ -42,4 +42,4 @@ O link deste repositório no GitHub, com:
 ## pergunta
 
 Um Transformer resolve o abM melhor que uma RNN? O que os seus próprios números sustentam, e o que não sustentam?
-R:
+R: Em condições equivalentes (mesma representação com `nn.Embedding`, mesmo treino de 30 épocas e quantidade parecida de parâmetros — Transformer: 17.314, RNN simples: 12.770, LSTM: 15.938), meus números sustentam apenas que o Transformer (1,0) supera a RNN simples (0,747, acima dos 0,551 da regra da maioria) em sequências longas de 40 símbolos, onde a RNN simples fica entre 0,7327 e 0,763 em todas as faixas de distância. Por outro lado, os números não sustentam que o Transformer seja melhor que a RNN em sequências de 16 símbolos (os três atingem 1,0), não sustentam que o Transformer seja superior à LSTM (ambos obtêm 1,0 tanto em 16 quanto em 40 símbolos, e cada experimento foi rodado com apenas 1 semente), e não sustentam que o Transformer generalize a regra para posições inéditas (no treino sem M a partir da posição 11, ele acerta 1,0 nas posições vistas e cai para 0,504 nas não vistas).
