@@ -33,8 +33,13 @@ def codificacao_posicional(comprimento: int, d_modelo: int) -> torch.Tensor:
     para pos = 0, 1, ..., comprimento - 1 e i = 0, 1, ..., d_modelo/2 - 1.
     d_modelo é sempre par.
     """
-    # TODO: codificação de posição senoidal
-    raise NotImplementedError("TODO: codificação de posição senoidal")
+    pos = torch.arange(comprimento, dtype=torch.float).unsqueeze(1)
+    div = 10000.0 ** (torch.arange(0, d_modelo, 2, dtype=torch.float) / d_modelo)
+    ang = pos / div
+    pe = torch.zeros(comprimento, d_modelo, dtype=torch.float)
+    pe[:, 0::2] = torch.sin(ang)
+    pe[:, 1::2] = torch.cos(ang)
+    return pe
 
 
 class AtencaoMultiCabeca(nn.Module):
@@ -66,8 +71,14 @@ class AtencaoMultiCabeca(nn.Module):
         #   3. notas = Q K^T / sqrt(d_cabeca)          -> (lote, n_cabecas, T, T)
         #   4. pesos = softmax das notas na última dimensão
         #   5. junte as cabeças de pesos @ V de volta em (lote, T, d_modelo) e aplique Wo
-        # TODO: atenção com várias cabeças
-        raise NotImplementedError("TODO: atenção com várias cabeças")
+        lote, T, _ = x.shape
+        q = self.Wq(x).view(lote, T, self.n_cabecas, self.d_cabeca).transpose(1, 2)
+        k = self.Wk(x).view(lote, T, self.n_cabecas, self.d_cabeca).transpose(1, 2)
+        v = self.Wv(x).view(lote, T, self.n_cabecas, self.d_cabeca).transpose(1, 2)
+        notas = (q @ k.transpose(-2, -1)) / math.sqrt(self.d_cabeca)
+        pesos = torch.softmax(notas, dim=-1)
+        y = (pesos @ v).transpose(1, 2).contiguous().view(lote, T, self.d_modelo)
+        return self.Wo(y), pesos
 
 
 class BlocoEncoder(nn.Module):
@@ -91,8 +102,10 @@ class BlocoEncoder(nn.Module):
         )
 
     def forward(self, x: torch.Tensor):
-        # TODO: bloco do encoder
-        raise NotImplementedError("TODO: bloco do encoder")
+        att_out, pesos = self.atencao(self.norm1(x))
+        x = x + att_out
+        x = x + self.ff(self.norm2(x))
+        return x, pesos
 
 
 class TransformerAbM(nn.Module):
